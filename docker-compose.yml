@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file:
+      - ./infra/certs/central.env
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - gramcare-net
+
+  central-server:
+    build: ./central-server
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - ./infra/certs/central.env
+    expose:
+      - "8000"
+    networks:
+      - gramcare-net
+
+  central-proxy:
+    image: nginx:alpine
+    depends_on:
+      - central-server
+    ports:
+      - "8443:8443"
+      - "8000:8080"
+    volumes:
+      - ./infra/nginx/mtls.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./infra/certs/ca.crt:/certs/ca.crt:ro
+      - ./infra/certs/crl:/certs/crl:ro
+      - ./infra/certs/server:/certs/server:ro
+    networks:
+      - gramcare-net
+
+  clinic-a:
+    build: ./local-node
+    ports:
+      - "8441:8443"
+    env_file:
+      - ./infra/certs/clinic-a/.env
+    volumes:
+      - ./infra/certs/ca.crt:/certs/ca.crt:ro
+      - ./infra/certs/clinic-a:/certs/client:ro
+      - ./backups/clinic-a:/mnt/usb-backup
+    networks:
+      - gramcare-net
+
+networks:
+  gramcare-net:
+    driver: bridge
+
+volumes:
+  postgres_data:
