@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+httpx
+sqlcipher3-wheels
+cryptography
+PyJWT
+pydantic
