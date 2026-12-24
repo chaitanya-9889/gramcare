@@ -44,12 +44,15 @@ services:
     build: ./local-node
     ports:
       - "8441:8443"
+    environment:
+      DATA_DIR: /data
     env_file:
       - ./infra/certs/clinic-a/.env
     volumes:
       - ./infra/certs/ca.crt:/certs/ca.crt:ro
       - ./infra/certs/clinic-a:/certs/client:ro
       - ./backups/clinic-a:/mnt/usb-backup
+      - clinic-a-data:/data
     networks:
       - gramcare-net
 
@@ -59,3 +62,4 @@ networks:
 
 volumes:
   postgres_data:
+  clinic-a-data:
